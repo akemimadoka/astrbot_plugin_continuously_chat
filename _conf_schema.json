@@ -1,0 +1,151 @@
+{
+  "enable": {
+    "description": "启用群聊连续对话",
+    "type": "bool",
+    "default": true
+  },
+  "session_scope": {
+    "description": "会话范围",
+    "type": "string",
+    "options": ["user", "group"],
+    "labels": ["仅唤醒者", "整个群"],
+    "subtitles": [
+      "只续接唤醒机器人的那个人的后续消息",
+      "群里任何人的后续消息都可能被续接"
+    ],
+    "default": "user",
+    "hint": "“仅唤醒者”：每个用户各自拥有独立的连续对话窗口。“整个群”：任何人唤醒后，全群共享一个窗口，其他成员也能接上话，但需要检查的消息更多、开销更大。"
+  },
+  "stages": {
+    "description": "检查阶段（按顺序）",
+    "type": "template_list",
+    "hint": "会话从最近一次显式唤醒（或续接回复）开始计时，依次经过各阶段。每个阶段持续指定秒数，在该阶段内每累计 N 条候选消息检查一次相关度。所有阶段结束后会话关闭，不再检查也不再回复。",
+    "templates": {
+      "stage": {
+        "name": "阶段",
+        "hint": "持续时长 + 检查频率",
+        "items": {
+          "duration": {
+            "description": "持续时长（秒）",
+            "type": "int",
+            "default": 60
+          },
+          "check_every": {
+            "description": "每 N 条消息检查一次",
+            "type": "int",
+            "default": 1,
+            "hint": "1 表示每条都检查；2 表示每 2 条检查一次，以此类推。未被检查的消息不会回复。"
+          }
+        }
+      }
+    },
+    "default": [
+      { "__template_key": "stage", "duration": 60, "check_every": 1 },
+      { "__template_key": "stage", "duration": 120, "check_every": 2 },
+      { "__template_key": "stage", "duration": 240, "check_every": 4 }
+    ]
+  },
+  "relevance_threshold": {
+    "description": "相关度阈值",
+    "type": "float",
+    "default": 0.6,
+    "slider": { "min": 0, "max": 1, "step": 0.05 },
+    "hint": "相关度评分（0~1）不低于该值时才续接回复。越高越保守。"
+  },
+  "refresh_on_continue": {
+    "description": "续接回复后重新计时",
+    "type": "bool",
+    "default": true,
+    "hint": "开启：每次续接回复都会让会话回到第一阶段，只要对话一直相关就能一直聊下去。关闭：从显式唤醒起计时，到点即结束。"
+  },
+  "max_continuous_replies": {
+    "description": "最大续接次数",
+    "type": "int",
+    "default": 0,
+    "hint": "一次显式唤醒后最多自动续接多少次，达到后会话结束。0 表示不限制。可用于防止与其他机器人互相刷屏。"
+  },
+  "bot_names": {
+    "description": "机器人昵称",
+    "type": "list",
+    "default": [],
+    "hint": "第一个昵称会告诉判断模型机器人叫什么。会话内消息中包含任一昵称时，无视检查频率直接检查。"
+  },
+  "skip_addressed_to_others": {
+    "description": "跳过对他人说的话",
+    "type": "bool",
+    "default": true,
+    "hint": "消息 @ 了其他人或引用了其他人的消息时，直接视为不相关，不检查也不计入检查频率。"
+  },
+  "judge": {
+    "description": "相关度判断",
+    "type": "object",
+    "items": {
+      "backend": {
+        "description": "判断方式",
+        "type": "string",
+        "options": ["llm", "decision"],
+        "labels": ["聊天模型", "判断提供商"],
+        "subtitles": [
+          "让聊天模型输出 0~100 的评分",
+          "AstrBot v4.29.4+ 的 Decision Provider，低延迟；不可用时自动回退到聊天模型"
+        ],
+        "default": "llm"
+      },
+      "provider_id": {
+        "description": "判断用聊天模型",
+        "type": "string",
+        "_special": "select_provider",
+        "default": "",
+        "hint": "留空则使用当前会话正在使用的聊天模型。推荐选择一个便宜、快速的小模型。"
+      },
+      "decision_provider_id": {
+        "description": "判断提供商 ID",
+        "type": "string",
+        "default": "",
+        "hint": "仅在判断方式为“判断提供商”时生效。留空使用默认判断提供商。"
+      },
+      "timeout": {
+        "description": "判断超时（秒）",
+        "type": "int",
+        "default": 15,
+        "hint": "超时视为不相关，本条不回复。"
+      },
+      "context_size": {
+        "description": "上下文条数",
+        "type": "int",
+        "default": 10,
+        "hint": "提供给判断模型的最近对话条数（含机器人的回复）。"
+      },
+      "max_chars_per_message": {
+        "description": "单条消息最大字数",
+        "type": "int",
+        "default": 200,
+        "hint": "提供给判断模型时，每条消息超过该长度会被截断，以控制开销。"
+      },
+      "custom_prompt": {
+        "description": "自定义判断提示词",
+        "type": "text",
+        "default": "",
+        "hint": "留空使用内置提示词。可用占位符：{bot_name} 机器人昵称、{history} 最近对话、{sender} 最新消息发送者、{message} 最新消息。需要让模型只输出 0~100 的整数。"
+      }
+    }
+  },
+  "group_whitelist": {
+    "description": "群聊白名单",
+    "type": "list",
+    "default": [],
+    "hint": "填写群号或会话 UMO。为空表示所有群都启用。"
+  },
+  "group_blacklist": {
+    "description": "群聊黑名单",
+    "type": "list",
+    "default": [],
+    "hint": "填写群号或会话 UMO。黑名单中的群不启用连续对话。"
+  },
+  "debug": {
+    "description": "输出调试日志",
+    "type": "bool",
+    "default": false,
+    "hint": "开启后以 INFO 级别输出每条消息的检查与评分情况，便于调参。"
+  }
+}

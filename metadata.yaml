@@ -1,0 +1,7 @@
+name: astrbot_plugin_continuously_chat
+display_name: 群聊连续对话
+desc: 在群聊中被唤醒后的一段时间内，无需再 @ 机器人也能连续对话。插件会判断后续消息与对话的相关度，足够高才回复，并随时间逐级降低检查频率，直到会话结束。私聊不受影响。
+short_desc: 群聊唤醒后无需再 @ 即可连续对话，按相关度判断是否回复。
+version: v0.1.0
+author: Chino
+astrbot_version: ">=4.10.4"
